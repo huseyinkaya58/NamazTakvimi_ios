@@ -1,0 +1,34 @@
+# App Store yolu: Codemagic uygulamayı Mac sunucusunda derler, Apple hesabınla
+# imzalar ve App Store Connect'e (TestFlight) yükler.
+# Gerekenler: ücretli Apple Developer hesabı + Codemagic'te "App Store Connect"
+# entegrasyonu (adı aşağıdaki gibi: AppStoreConnectAnahtari).
+workflows:
+  app-store:
+    name: Namaz Takvimi - App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: AppStoreConnectAnahtari
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.namaztakvimi.app   # project.yml ile aynı olmalı
+      xcode: latest
+    scripts:
+      - name: Xcode projesini oluştur
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: İmza profillerini uygula
+        script: xcode-project use-profiles
+      - name: IPA oluştur
+        script: |
+          xcode-project build-ipa \
+            --project NamazTakvimi.xcodeproj \
+            --scheme NamazTakvimi
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
