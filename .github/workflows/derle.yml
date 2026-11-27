@@ -1,0 +1,45 @@
+# Ücretsiz yol: GitHub'ın Mac sunucusunda uygulamayı derler ve imzasız bir
+# NamazTakvimi.ipa dosyası üretir. Bu dosyayı Windows'ta Sideloadly ile
+# kendi Apple ID'nle imzalayıp iPhone'a kurarsın.
+name: iOS uygulamasını derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  derle:
+    runs-on: macos-26-intel
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen kur
+        run: brew install xcodegen
+
+      - name: Xcode projesini oluştur
+        run: xcodegen generate
+
+      - name: Derle (imzasız)
+        run: |
+          xcodebuild \
+            -project NamazTakvimi.xcodeproj \
+            -scheme NamazTakvimi \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: IPA paketle
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/NamazTakvimi.app Payload/
+          zip -qr NamazTakvimi.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NamazTakvimi-ipa
+          path: NamazTakvimi.ipa
